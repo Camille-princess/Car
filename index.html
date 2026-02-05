@@ -1,0 +1,1861 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>新能源汽车数据分析平台 - EV Analytics</title>
+    <script src="https://cdn.jsdelivr.net/npm/echarts@5.4.3/dist/echarts.min.js"></script>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: 'Microsoft YaHei', 'PingFang SC', 'Segoe UI', Arial, sans-serif;
+            background: linear-gradient(135deg, #0f2027 0%, #203a43 50%, #2c5364 100%);
+            color: #fff;
+            min-height: 100vh;
+        }
+
+        /* 顶部导航栏 */
+        .navbar {
+            background: rgba(0,0,0,0.85);
+            backdrop-filter: blur(10px);
+            padding: 0 50px;
+            position: sticky;
+            top: 0;
+            z-index: 1000;
+            box-shadow: 0 10px 30px rgba(0,0,0,0.5);
+            border-bottom: 2px solid rgba(52,152,219,0.3);
+        }
+
+        .navbar-container {
+            max-width: 2000px;
+            margin: 0 auto;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            height: 70px;
+        }
+
+        .navbar-logo {
+            display: flex;
+            align-items: center;
+            gap: 15px;
+            font-size: 24px;
+            font-weight: bold;
+            color: #fff;
+            text-decoration: none;
+        }
+
+        .logo-icon {
+            font-size: 32px;
+        }
+
+        .navbar-menu {
+            display: flex;
+            gap: 5px;
+            list-style: none;
+        }
+
+        .navbar-item {
+            padding: 12px 25px;
+            cursor: pointer;
+            border-radius: 10px;
+            transition: all 0.3s;
+            font-size: 16px;
+            font-weight: 500;
+        }
+
+        .navbar-item:hover {
+            background: rgba(52,152,219,0.2);
+            color: #3498db;
+        }
+
+        .navbar-item.active {
+            background: linear-gradient(135deg, #3498db 0%, #2ecc71 100%);
+            color: #fff;
+        }
+
+        /* 主内容区 */
+        .main-content {
+            max-width: 2000px;
+            margin: 0 auto;
+            padding: 40px 50px;
+            min-height: calc(100vh - 200px);
+        }
+
+        .page {
+            display: none;
+        }
+
+        .page.active {
+            display: block;
+            animation: fadeIn 0.5s ease-in;
+        }
+
+        @keyframes fadeIn {
+            from { opacity: 0; transform: translateY(20px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+
+        /* 首页样式 */
+        .hero-section {
+            text-align: center;
+            padding: 80px 0;
+            margin-bottom: 50px;
+        }
+
+        .hero-title {
+            font-size: 56px;
+            background: linear-gradient(135deg, #3498db 0%, #2ecc71 50%, #1abc9c 100%);
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+            font-weight: 900;
+            letter-spacing: -2px;
+            margin-bottom: 25px;
+        }
+
+        .hero-subtitle {
+            font-size: 22px;
+            color: #8892b0;
+            margin-bottom: 40px;
+        }
+
+        .hero-stats {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(250px, 1fr));
+            gap: 30px;
+            max-width: 1200px;
+            margin: 0 auto;
+        }
+
+        .hero-stat-card {
+            background: linear-gradient(135deg, rgba(52,152,219,0.2) 0%, rgba(46,204,113,0.1) 100%);
+            backdrop-filter: blur(20px);
+            padding: 40px;
+            border-radius: 25px;
+            border: 2px solid rgba(52,152,219,0.3);
+            transition: all 0.4s;
+        }
+
+        .hero-stat-card:hover {
+            transform: translateY(-10px);
+            box-shadow: 0 20px 50px rgba(52,152,219,0.4);
+            border-color: #3498db;
+        }
+
+        .hero-stat-icon {
+            font-size: 48px;
+            margin-bottom: 20px;
+        }
+
+        .hero-stat-value {
+            font-size: 42px;
+            font-weight: bold;
+            color: #2ecc71;
+            margin-bottom: 10px;
+        }
+
+        .hero-stat-label {
+            font-size: 16px;
+            color: #8892b0;
+        }
+
+        /* 品牌展示 */
+        .brands-showcase {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(280px, 1fr));
+            gap: 25px;
+            margin-top: 50px;
+        }
+
+        .brand-showcase-card {
+            background: linear-gradient(135deg, rgba(255,255,255,0.08) 0%, rgba(255,255,255,0.04) 100%);
+            backdrop-filter: blur(10px);
+            border: 2px solid rgba(255,255,255,0.1);
+            border-radius: 25px;
+            padding: 35px;
+            text-align: center;
+            cursor: pointer;
+            transition: all 0.4s;
+        }
+
+        .brand-showcase-card:hover {
+            transform: translateY(-8px);
+            border-color: #3498db;
+            box-shadow: 0 20px 50px rgba(52,152,219,0.3);
+        }
+
+        .brand-showcase-icon {
+            font-size: 64px;
+            margin-bottom: 20px;
+        }
+
+        .brand-showcase-name {
+            font-size: 24px;
+            font-weight: bold;
+            color: #3498db;
+            margin-bottom: 15px;
+        }
+
+        .brand-showcase-models {
+            font-size: 32px;
+            font-weight: bold;
+            color: #2ecc71;
+            margin-bottom: 5px;
+        }
+
+        .brand-showcase-label {
+            font-size: 14px;
+            color: #8892b0;
+        }
+
+        /* 数据分析页面 */
+        .section-header {
+            margin-bottom: 35px;
+        }
+
+        .section-title {
+            font-size: 32px;
+            font-weight: bold;
+            color: #3498db;
+            margin-bottom: 15px;
+            display: flex;
+            align-items: center;
+            gap: 15px;
+        }
+
+        .section-description {
+            font-size: 16px;
+            color: #8892b0;
+        }
+
+        .brand-tabs {
+            display: flex;
+            gap: 12px;
+            margin-bottom: 30px;
+            background: rgba(0,0,0,0.3);
+            padding: 8px;
+            border-radius: 20px;
+            backdrop-filter: blur(10px);
+            overflow-x: auto;
+            flex-wrap: wrap;
+        }
+
+        .brand-tab {
+            padding: 14px 28px;
+            background: transparent;
+            border: 2px solid transparent;
+            border-radius: 15px;
+            color: #8892b0;
+            font-size: 16px;
+            font-weight: bold;
+            cursor: pointer;
+            transition: all 0.4s;
+            white-space: nowrap;
+            display: flex;
+            align-items: center;
+            gap: 10px;
+        }
+
+        .brand-tab:hover {
+            background: rgba(255,255,255,0.05);
+            color: #fff;
+        }
+
+        .brand-tab.active {
+            background: linear-gradient(135deg, #3498db 0%, #2ecc71 100%);
+            color: #fff;
+            border-color: #3498db;
+            box-shadow: 0 10px 30px rgba(52,152,219,0.4);
+        }
+
+        .models-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fill, minmax(350px, 1fr));
+            gap: 25px;
+            margin-bottom: 35px;
+        }
+
+        .model-card {
+            background: linear-gradient(135deg, rgba(255,255,255,0.08) 0%, rgba(255,255,255,0.04) 100%);
+            backdrop-filter: blur(10px);
+            border: 2px solid rgba(255,255,255,0.1);
+            border-radius: 25px;
+            padding: 30px;
+            cursor: pointer;
+            transition: all 0.4s cubic-bezier(0.4, 0, 0.2, 1);
+            position: relative;
+            overflow: hidden;
+        }
+
+        .model-card::before {
+            content: '';
+            position: absolute;
+            top: 0;
+            left: -100%;
+            width: 100%;
+            height: 100%;
+            background: linear-gradient(90deg, transparent, rgba(52,152,219,0.15), transparent);
+            transition: left 0.6s;
+        }
+
+        .model-card:hover::before {
+            left: 100%;
+        }
+
+        .model-card:hover {
+            transform: translateY(-8px);
+            border-color: #3498db;
+            box-shadow: 0 20px 50px rgba(52,152,219,0.3);
+        }
+
+        .model-card.active {
+            background: linear-gradient(135deg, rgba(52,152,219,0.25) 0%, rgba(46,204,113,0.15) 100%);
+            border-color: #3498db;
+            box-shadow: 0 20px 50px rgba(52,152,219,0.5);
+        }
+
+        .model-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: flex-start;
+            margin-bottom: 20px;
+        }
+
+        .model-name {
+            font-size: 22px;
+            font-weight: bold;
+            color: #3498db;
+            margin-bottom: 8px;
+        }
+
+        .model-type {
+            font-size: 13px;
+            color: #8892b0;
+            padding: 4px 12px;
+            background: rgba(52,152,219,0.2);
+            border-radius: 10px;
+            border: 1px solid rgba(52,152,219,0.3);
+        }
+
+        .model-price {
+            font-size: 32px;
+            font-weight: bold;
+            background: linear-gradient(135deg, #2ecc71 0%, #1abc9c 100%);
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+            margin-bottom: 15px;
+        }
+
+        .model-stats {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 12px;
+            padding-top: 20px;
+            border-top: 1px solid rgba(255,255,255,0.1);
+        }
+
+        .stat-item {
+            display: flex;
+            flex-direction: column;
+            gap: 5px;
+        }
+
+        .stat-item-label {
+            font-size: 12px;
+            color: #8892b0;
+        }
+
+        .stat-item-value {
+            font-size: 18px;
+            font-weight: bold;
+            color: #2ecc71;
+        }
+
+        .section {
+            background: rgba(255,255,255,0.05);
+            backdrop-filter: blur(10px);
+            border-radius: 30px;
+            padding: 40px;
+            margin-bottom: 35px;
+            box-shadow: 0 25px 70px rgba(0,0,0,0.4);
+            border: 2px solid rgba(255,255,255,0.1);
+        }
+
+        .chart-container {
+            width: 100%;
+            height: 500px;
+            margin-top: 25px;
+        }
+
+        .demographics-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(300px, 1fr));
+            gap: 25px;
+            margin-bottom: 30px;
+        }
+
+        .demographic-card {
+            background: rgba(0,0,0,0.3);
+            padding: 25px;
+            border-radius: 18px;
+            border: 1px solid rgba(255,255,255,0.1);
+            transition: all 0.3s;
+        }
+
+        .demographic-card:hover {
+            transform: translateY(-5px);
+            border-color: #3498db;
+        }
+
+        .demographic-title {
+            font-size: 16px;
+            color: #8892b0;
+            margin-bottom: 15px;
+            display: flex;
+            align-items: center;
+            gap: 10px;
+        }
+
+        /* 关于页面 */
+        .about-content {
+            background: rgba(255,255,255,0.05);
+            backdrop-filter: blur(10px);
+            border-radius: 30px;
+            padding: 60px;
+            border: 2px solid rgba(255,255,255,0.1);
+            max-width: 1200px;
+            margin: 0 auto;
+        }
+
+        .about-title {
+            font-size: 42px;
+            color: #3498db;
+            margin-bottom: 30px;
+        }
+
+        .about-text {
+            font-size: 18px;
+            line-height: 1.8;
+            color: #ccd6f6;
+            margin-bottom: 30px;
+        }
+
+        .features-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(280px, 1fr));
+            gap: 25px;
+            margin-top: 50px;
+        }
+
+        .feature-card {
+            background: rgba(0,0,0,0.3);
+            padding: 35px;
+            border-radius: 20px;
+            border: 1px solid rgba(255,255,255,0.1);
+            transition: all 0.3s;
+        }
+
+        .feature-card:hover {
+            transform: translateY(-5px);
+            border-color: #3498db;
+        }
+
+        .feature-icon {
+            font-size: 48px;
+            margin-bottom: 20px;
+        }
+
+        .feature-title {
+            font-size: 22px;
+            color: #3498db;
+            margin-bottom: 15px;
+            font-weight: bold;
+        }
+
+        .feature-description {
+            font-size: 15px;
+            color: #8892b0;
+            line-height: 1.6;
+        }
+
+        /* 联系页面 */
+        .contact-content {
+            max-width: 800px;
+            margin: 0 auto;
+        }
+
+        .contact-card {
+            background: rgba(255,255,255,0.05);
+            backdrop-filter: blur(10px);
+            border-radius: 30px;
+            padding: 50px;
+            border: 2px solid rgba(255,255,255,0.1);
+            margin-bottom: 30px;
+        }
+
+        .contact-info {
+            display: flex;
+            flex-direction: column;
+            gap: 30px;
+        }
+
+        .contact-item {
+            display: flex;
+            align-items: center;
+            gap: 20px;
+            padding: 25px;
+            background: rgba(0,0,0,0.3);
+            border-radius: 15px;
+            border: 1px solid rgba(255,255,255,0.1);
+            transition: all 0.3s;
+        }
+
+        .contact-item:hover {
+            transform: translateX(10px);
+            border-color: #3498db;
+        }
+
+        .contact-icon {
+            font-size: 36px;
+            color: #3498db;
+        }
+
+        .contact-details {
+            flex: 1;
+        }
+
+        .contact-label {
+            font-size: 14px;
+            color: #8892b0;
+            margin-bottom: 5px;
+        }
+
+        .contact-value {
+            font-size: 20px;
+            color: #fff;
+            font-weight: 500;
+        }
+
+        /* 页脚 */
+        .footer {
+            background: rgba(0,0,0,0.85);
+            backdrop-filter: blur(10px);
+            border-top: 2px solid rgba(52,152,219,0.3);
+            padding: 40px 50px;
+            margin-top: 80px;
+        }
+
+        .footer-container {
+            max-width: 2000px;
+            margin: 0 auto;
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(250px, 1fr));
+            gap: 40px;
+        }
+
+        .footer-section {
+            display: flex;
+            flex-direction: column;
+            gap: 15px;
+        }
+
+        .footer-title {
+            font-size: 20px;
+            color: #3498db;
+            font-weight: bold;
+            margin-bottom: 10px;
+        }
+
+        .footer-link {
+            color: #8892b0;
+            text-decoration: none;
+            font-size: 15px;
+            transition: all 0.3s;
+        }
+
+        .footer-link:hover {
+            color: #3498db;
+            padding-left: 10px;
+        }
+
+        .footer-bottom {
+            text-align: center;
+            margin-top: 40px;
+            padding-top: 30px;
+            border-top: 1px solid rgba(255,255,255,0.1);
+            color: #8892b0;
+            font-size: 14px;
+        }
+
+        .action-panel {
+            display: flex;
+            justify-content: center;
+            gap: 25px;
+            margin-top: 35px;
+            flex-wrap: wrap;
+        }
+
+        .action-btn {
+            padding: 18px 45px;
+            border: none;
+            border-radius: 18px;
+            font-size: 17px;
+            font-weight: bold;
+            cursor: pointer;
+            transition: all 0.4s;
+            display: flex;
+            align-items: center;
+            gap: 12px;
+        }
+
+        .btn-primary {
+            background: linear-gradient(135deg, #3498db 0%, #2ecc71 100%);
+            color: #fff;
+            box-shadow: 0 12px 35px rgba(52,152,219,0.4);
+        }
+
+        .btn-primary:hover {
+            transform: translateY(-4px);
+            box-shadow: 0 18px 45px rgba(52,152,219,0.6);
+        }
+
+        .btn-secondary {
+            background: rgba(255,255,255,0.1);
+            color: #fff;
+            border: 2px solid rgba(255,255,255,0.2);
+        }
+
+        .btn-secondary:hover {
+            background: rgba(255,255,255,0.2);
+            transform: translateY(-4px);
+            border-color: rgba(255,255,255,0.4);
+        }
+
+        .loading-overlay {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background: rgba(10,14,39,0.96);
+            display: none;
+            justify-content: center;
+            align-items: center;
+            z-index: 10000;
+        }
+
+        .loading-content {
+            text-align: center;
+        }
+
+        .spinner {
+            width: 70px;
+            height: 70px;
+            border: 6px solid rgba(52,152,219,0.2);
+            border-top-color: #3498db;
+            border-radius: 50%;
+            animation: spin 1s linear infinite;
+            margin: 0 auto 30px;
+        }
+
+        @keyframes spin {
+            to { transform: rotate(360deg); }
+        }
+
+        .loading-text {
+            font-size: 20px;
+            color: #3498db;
+        }
+
+        @media (max-width: 768px) {
+            .navbar {
+                padding: 0 20px;
+            }
+
+            .main-content {
+                padding: 20px;
+            }
+
+            .hero-title {
+                font-size: 36px;
+            }
+
+            .hero-subtitle {
+                font-size: 16px;
+            }
+
+            .navbar-menu {
+                flex-direction: column;
+                gap: 5px;
+            }
+
+            .models-grid {
+                grid-template-columns: 1fr;
+            }
+
+            .chart-container {
+                height: 350px;
+            }
+
+            .footer {
+                padding: 30px 20px;
+            }
+        }
+    </style>
+</head>
+<body>
+    <div class="loading-overlay" id="loadingOverlay">
+        <div class="loading-content">
+            <div class="spinner"></div>
+            <p class="loading-text">正在加载数据...</p>
+        </div>
+    </div>
+
+    <!-- 顶部导航栏 -->
+    <nav class="navbar">
+        <div class="navbar-container">
+            <a href="#" class="navbar-logo" onclick="showPage('home')">
+                <span class="logo-icon">🚗</span>
+                <span>EV Analytics</span>
+            </a>
+            <ul class="navbar-menu">
+                <li class="navbar-item active" onclick="showPage('home')">首页</li>
+                <li class="navbar-item" onclick="showPage('analysis')">数据分析</li>
+                <li class="navbar-item" onclick="showPage('about')">关于</li>
+                <li class="navbar-item" onclick="showPage('contact')">联系</li>
+            </ul>
+        </div>
+    </nav>
+
+    <!-- 主内容区 -->
+    <div class="main-content">
+        <!-- 首页 -->
+        <div id="homePage" class="page active">
+            <div class="hero-section">
+                <h1 class="hero-title">新能源汽车数据分析平台</h1>
+                <p class="hero-subtitle">专业的销量数据、用户画像分析与未来趋势预测</p>
+
+                <div class="hero-stats">
+                    <div class="hero-stat-card">
+                        <div class="hero-stat-icon">🏢</div>
+                        <div class="hero-stat-value">7</div>
+                        <div class="hero-stat-label">汽车品牌</div>
+                    </div>
+                    <div class="hero-stat-card">
+                        <div class="hero-stat-icon">🚙</div>
+                        <div class="hero-stat-value" id="homeModelCount">41</div>
+                        <div class="hero-stat-label">在售车型</div>
+                    </div>
+                    <div class="hero-stat-card">
+                        <div class="hero-stat-icon">📊</div>
+                        <div class="hero-stat-value">12</div>
+                        <div class="hero-stat-label">月度数据</div>
+                    </div>
+                    <div class="hero-stat-card">
+                        <div class="hero-stat-icon">🔮</div>
+                        <div class="hero-stat-value">6</div>
+                        <div class="hero-stat-label">月预测期</div>
+                    </div>
+                </div>
+            </div>
+
+            <div class="section-header">
+                <h2 class="section-title">
+                    <span>🔥</span>
+                    <span>覆盖品牌</span>
+                </h2>
+                <p class="section-description">涵盖中国新能源汽车市场最具影响力的7大品牌</p>
+            </div>
+
+            <div class="brands-showcase" id="brandsShowcase"></div>
+
+            <div style="text-align: center; margin-top: 60px;">
+                <button class="action-btn btn-primary" onclick="showPage('analysis')">
+                    <span>📈</span>
+                    <span>开始分析</span>
+                </button>
+            </div>
+        </div>
+
+        <!-- 数据分析页 -->
+        <div id="analysisPage" class="page">
+            <div class="section-header">
+                <h2 class="section-title">
+                    <span>📊</span>
+                    <span>车型销量分析</span>
+                </h2>
+                <p class="section-description">选择品牌和车型，查看详细的销量数据和用户画像</p>
+            </div>
+
+            <div class="brand-tabs" id="brandTabs"></div>
+            <div class="models-grid" id="modelsGrid"></div>
+
+            <div class="section">
+                <h3 class="section-title">
+                    <span>📈</span>
+                    <span>月度销量趋势</span>
+                </h3>
+                <div class="chart-container" id="salesChart"></div>
+            </div>
+
+            <div class="section">
+                <h3 class="section-title">
+                    <span>👥</span>
+                    <span>购买人群画像分析</span>
+                </h3>
+                <div class="demographics-grid">
+                    <div class="demographic-card">
+                        <div class="demographic-title">💰 消费水平分布</div>
+                        <div class="chart-container" style="height: 300px;" id="incomeLevelChart"></div>
+                    </div>
+                    <div class="demographic-card">
+                        <div class="demographic-title">🎂 年龄分布</div>
+                        <div class="chart-container" style="height: 300px;" id="ageChart"></div>
+                    </div>
+                    <div class="demographic-card">
+                        <div class="demographic-title">🛒 购买方式</div>
+                        <div class="chart-container" style="height: 300px;" id="purchaseMethodChart"></div>
+                    </div>
+                    <div class="demographic-card">
+                        <div class="demographic-title">🎯 购车用途</div>
+                        <div class="chart-container" style="height: 300px;" id="usageChart"></div>
+                    </div>
+                </div>
+            </div>
+
+            <div class="section">
+                <h3 class="section-title">
+                    <span>🔮</span>
+                    <span>未来半年销量预测</span>
+                </h3>
+                <div class="chart-container" id="predictionChart"></div>
+            </div>
+
+            <div class="action-panel">
+                <button class="action-btn btn-primary" onclick="refreshData()">
+                    <span>🔄</span>
+                    <span>刷新数据</span>
+                </button>
+                <button class="action-btn btn-secondary" onclick="exportReport()">
+                    <span>📥</span>
+                    <span>导出报告</span>
+                </button>
+                <button class="action-btn btn-secondary" onclick="compareModels()">
+                    <span>📊</span>
+                    <span>车型对比</span>
+                </button>
+            </div>
+        </div>
+
+        <!-- 关于页 -->
+        <div id="aboutPage" class="page">
+            <div class="about-content">
+                <h2 class="about-title">关于平台</h2>
+                <p class="about-text">
+                    EV Analytics 是一个专业的新能源汽车数据分析平台，致力于为用户提供全面、准确的市场洞察。
+                    我们整合了蔚来、特斯拉、零跑、小鹏、小米、华为、理想等7大品牌的2026年在售车型数据，
+                    通过先进的数据分析算法，为您呈现实时销量、用户画像和未来趋势预测。
+                </p>
+                <p class="about-text">
+                    平台采用多元时间序列预测模型，综合运用线性回归、季节性分析等算法，
+                    基于历史交易数据预测未来6个月的销量走势。同时，我们深入分析购买人群的消费水平、
+                    年龄分布、购买方式和购车用途，帮助您全面了解市场动态。
+                </p>
+
+                <div class="features-grid">
+                    <div class="feature-card">
+                        <div class="feature-icon">📊</div>
+                        <div class="feature-title">实时数据</div>
+                        <div class="feature-description">
+                            提供最新的月度销量数据，实时更新市场动态，帮助您及时掌握行业趋势。
+                        </div>
+                    </div>
+                    <div class="feature-card">
+                        <div class="feature-icon">👥</div>
+                        <div class="feature-title">用户画像</div>
+                        <div class="feature-description">
+                            深度分析购买人群特征，包括消费水平、年龄、购买方式和用途等多维度数据。
+                        </div>
+                    </div>
+                    <div class="feature-card">
+                        <div class="feature-icon">🔮</div>
+                        <div class="feature-title">趋势预测</div>
+                        <div class="feature-description">
+                            基于先进算法预测未来半年销量走势，提供置信区间辅助决策。
+                        </div>
+                    </div>
+                    <div class="feature-card">
+                        <div class="feature-icon">📈</div>
+                        <div class="feature-title">可视化图表</div>
+                        <div class="feature-description">
+                            采用专业的ECharts图表库，提供交互式、直观的数据可视化展示。
+                        </div>
+                    </div>
+                    <div class="feature-card">
+                        <div class="feature-icon">📥</div>
+                        <div class="feature-title">数据导出</div>
+                        <div class="feature-description">
+                            支持将分析报告导出为CSV格式，方便进行二次分析和分享。
+                        </div>
+                    </div>
+                    <div class="feature-card">
+                        <div class="feature-icon">📱</div>
+                        <div class="feature-title">响应式设计</div>
+                        <div class="feature-description">
+                            完美适配桌面、平板和手机设备，随时随地查看数据。
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- 联系页 -->
+        <div id="contactPage" class="page">
+            <div class="contact-content">
+                <div class="section-header">
+                    <h2 class="section-title">
+                        <span>📞</span>
+                        <span>联系我们</span>
+                    </h2>
+                    <p class="section-description">如有任何问题或建议，欢迎随时与我们联系</p>
+                </div>
+
+                <div class="contact-card">
+                    <div class="contact-info">
+                        <div class="contact-item">
+                            <div class="contact-icon">📧</div>
+                            <div class="contact-details">
+                                <div class="contact-label">电子邮箱</div>
+                                <div class="contact-value">contact@evanalytics.com</div>
+                            </div>
+                        </div>
+                        <div class="contact-item">
+                            <div class="contact-icon">📱</div>
+                            <div class="contact-details">
+                                <div class="contact-label">联系电话</div>
+                                <div class="contact-value">400-888-8888</div>
+                            </div>
+                        </div>
+                        <div class="contact-item">
+                            <div class="contact-icon">📍</div>
+                            <div class="contact-details">
+                                <div class="contact-label">办公地址</div>
+                                <div class="contact-value">中国·北京·朝阳区</div>
+                            </div>
+                        </div>
+                        <div class="contact-item">
+                            <div class="contact-icon">🕐</div>
+                            <div class="contact-details">
+                                <div class="contact-label">工作时间</div>
+                                <div class="contact-value">周一至周五 9:00-18:00</div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- 页脚 -->
+    <footer class="footer">
+        <div class="footer-container">
+            <div class="footer-section">
+                <h4 class="footer-title">关于我们</h4>
+                <a href="#" class="footer-link" onclick="showPage('about')">平台介绍</a>
+                <a href="#" class="footer-link" onclick="showPage('contact')">联系方式</a>
+                <a href="#" class="footer-link">加入我们</a>
+            </div>
+            <div class="footer-section">
+                <h4 class="footer-title">数据服务</h4>
+                <a href="#" class="footer-link" onclick="showPage('analysis')">销量分析</a>
+                <a href="#" class="footer-link" onclick="showPage('analysis')">用户画像</a>
+                <a href="#" class="footer-link" onclick="showPage('analysis')">趋势预测</a>
+            </div>
+            <div class="footer-section">
+                <h4 class="footer-title">品牌覆盖</h4>
+                <a href="#" class="footer-link">蔚来汽车</a>
+                <a href="#" class="footer-link">特斯拉</a>
+                <a href="#" class="footer-link">小米汽车</a>
+                <a href="#" class="footer-link">理想汽车</a>
+            </div>
+            <div class="footer-section">
+                <h4 class="footer-title">帮助中心</h4>
+                <a href="#" class="footer-link">使用指南</a>
+                <a href="#" class="footer-link">常见问题</a>
+                <a href="#" class="footer-link">隐私政策</a>
+            </div>
+        </div>
+        <div class="footer-bottom">
+            <p>&copy; 2026 EV Analytics. All rights reserved. | 新能源汽车数据分析平台</p>
+        </div>
+    </footer>
+
+    <script>
+        // 品牌和车型数据配置（2026年在售新能源车型）
+        const brands = {
+            nio: {
+                name: '蔚来汽车',
+                logo: '🔵',
+                color: ['#3498db', '#2980b9'],
+                models: [
+                    { name: 'ET9', type: '大型轿车', price: 788000, baseMonthSales: 850 },
+                    { name: 'ET7', type: '中大型轿车', price: 458000, baseMonthSales: 3200 },
+                    { name: 'ET5', type: '中型轿车', price: 298000, baseMonthSales: 5800 },
+                    { name: 'ES8', type: '中大型SUV', price: 528000, baseMonthSales: 2400 },
+                    { name: 'ES7', type: '中型SUV', price: 398000, baseMonthSales: 3500 },
+                    { name: 'ES6', type: '中型SUV', price: 338000, baseMonthSales: 4200 },
+                    { name: 'EC7', type: '中型轿跑SUV', price: 418000, baseMonthSales: 2800 },
+                    { name: 'EC6', type: '中型轿跑SUV', price: 358000, baseMonthSales: 3100 }
+                ]
+            },
+            tesla: {
+                name: '特斯拉',
+                logo: '⚡',
+                color: ['#e74c3c', '#c0392b'],
+                models: [
+                    { name: 'Model S Plaid', type: '大型轿车', price: 808900, baseMonthSales: 450 },
+                    { name: 'Model 3', type: '中型轿车', price: 231900, baseMonthSales: 18500 },
+                    { name: 'Model Y', type: '中型SUV', price: 249900, baseMonthSales: 22000 },
+                    { name: 'Model X', type: '中大型SUV', price: 724900, baseMonthSales: 380 },
+                    { name: 'Cybertruck', type: '皮卡', price: 658000, baseMonthSales: 1200 }
+                ]
+            },
+            leapmotor: {
+                name: '零跑汽车',
+                logo: '🟢',
+                color: ['#2ecc71', '#27ae60'],
+                models: [
+                    { name: 'C16', type: '中型SUV', price: 158800, baseMonthSales: 8500 },
+                    { name: 'C11', type: '中型SUV', price: 149800, baseMonthSales: 6200 },
+                    { name: 'C10', type: '紧凑型SUV', price: 128800, baseMonthSales: 9800 },
+                    { name: 'C01', type: '中大型轿车', price: 168800, baseMonthSales: 4500 },
+                    { name: 'T03', type: '微型车', price: 59900, baseMonthSales: 5600 }
+                ]
+            },
+            xpeng: {
+                name: '小鹏汽车',
+                logo: '🔷',
+                color: ['#9b59b6', '#8e44ad'],
+                models: [
+                    { name: 'X9', type: 'MPV', price: 359800, baseMonthSales: 3200 },
+                    { name: 'P7+', type: '中大型轿车', price: 209800, baseMonthSales: 7800 },
+                    { name: 'P7', type: '中型轿车', price: 239900, baseMonthSales: 4500 },
+                    { name: 'G9', type: '中大型SUV', price: 309900, baseMonthSales: 5200 },
+                    { name: 'G6', type: '中型轿跑SUV', price: 209900, baseMonthSales: 8600 },
+                    { name: 'MONA M03', type: '紧凑型轿车', price: 119800, baseMonthSales: 12500 }
+                ]
+            },
+            xiaomi: {
+                name: '小米汽车',
+                logo: '🟠',
+                color: ['#ff6b35', '#f7931e'],
+                models: [
+                    { name: 'SU7', type: '中大型轿车', price: 215900, baseMonthSales: 15000 },
+                    { name: 'SU7 Pro', type: '中大型轿车', price: 245900, baseMonthSales: 12000 },
+                    { name: 'SU7 Max', type: '中大型轿车', price: 299900, baseMonthSales: 8500 },
+                    { name: 'YU7', type: '中型SUV', price: 239900, baseMonthSales: 10000 }
+                ]
+            },
+            huawei: {
+                name: '华为汽车',
+                logo: '🔴',
+                color: ['#e74c3c', '#c0392b'],
+                models: [
+                    { name: '问界M5', type: '中型SUV', price: 258800, baseMonthSales: 11000 },
+                    { name: '问界M7', type: '中大型SUV', price: 289800, baseMonthSales: 13500 },
+                    { name: '问界M9', type: '大型SUV', price: 469800, baseMonthSales: 6800 },
+                    { name: '享界S9', type: '中大型轿车', price: 429800, baseMonthSales: 3200 },
+                    { name: '智界S7', type: '中大型轿车', price: 249800, baseMonthSales: 9500 }
+                ]
+            },
+            lixiang: {
+                name: '理想汽车',
+                logo: '🔶',
+                color: ['#f39c12', '#e67e22'],
+                models: [
+                    { name: 'MEGA', type: 'MPV', price: 559800, baseMonthSales: 2800 },
+                    { name: 'L9', type: '大型SUV', price: 429800, baseMonthSales: 11000 },
+                    { name: 'L8', type: '中大型SUV', price: 359800, baseMonthSales: 13500 },
+                    { name: 'L7', type: '中大型SUV', price: 319800, baseMonthSales: 10200 },
+                    { name: 'L6', type: '中型SUV', price: 249800, baseMonthSales: 18000 }
+                ]
+            }
+        };
+
+        let currentBrand = 'nio';
+        let currentModel = null;
+        let currentPage = 'home';
+        let salesChartInstance = null;
+        let predictionChartInstance = null;
+        let incomeLevelChartInstance = null;
+        let ageChartInstance = null;
+        let purchaseMethodChartInstance = null;
+        let usageChartInstance = null;
+
+        // 页面切换
+        function showPage(pageName) {
+            // 隐藏所有页面
+            document.querySelectorAll('.page').forEach(page => {
+                page.classList.remove('active');
+            });
+
+            // 显示目标页面
+            document.getElementById(pageName + 'Page').classList.add('active');
+
+            // 更新导航栏状态
+            document.querySelectorAll('.navbar-item').forEach((item, index) => {
+                item.classList.remove('active');
+            });
+
+            const pages = ['home', 'analysis', 'about', 'contact'];
+            const pageIndex = pages.indexOf(pageName);
+            if (pageIndex >= 0) {
+                document.querySelectorAll('.navbar-item')[pageIndex].classList.add('active');
+            }
+
+            currentPage = pageName;
+
+            // 如果切换到分析页面，初始化图表
+            if (pageName === 'analysis' && !currentModel) {
+                setTimeout(() => {
+                    renderBrandTabs();
+                    renderModels();
+                }, 100);
+            }
+
+            // 滚动到顶部
+            window.scrollTo({ top: 0, behavior: 'smooth' });
+        }
+
+        // 生成月度销量数据
+        function generateMonthlySales(baseMonthSales, months = 12) {
+            const sales = [];
+            const now = new Date();
+
+            for (let i = months - 1; i >= 0; i--) {
+                const date = new Date(now.getFullYear(), now.getMonth() - i, 1);
+                const monthStr = `${date.getFullYear()}-${String(date.getMonth() + 1).padStart(2, '0')}`;
+
+                const trend = 1 + (months - i) * 0.015;
+                const seasonal = 1 + Math.sin(i / 12 * Math.PI * 2) * 0.15;
+                const random = 0.9 + Math.random() * 0.2;
+
+                const monthlySales = Math.floor(baseMonthSales * trend * seasonal * random);
+
+                sales.push({
+                    month: monthStr,
+                    sales: monthlySales
+                });
+            }
+
+            return sales;
+        }
+
+        // 生成未来销量预测
+        function generateSalesPrediction(historicalSales, months = 6) {
+            const predictions = [];
+            const recentSales = historicalSales.slice(-6).map(d => d.sales);
+            const avgSales = recentSales.reduce((a, b) => a + b, 0) / recentSales.length;
+
+            let sumX = 0, sumY = 0, sumXY = 0, sumX2 = 0;
+            const n = recentSales.length;
+
+            for (let i = 0; i < n; i++) {
+                sumX += i;
+                sumY += recentSales[i];
+                sumXY += i * recentSales[i];
+                sumX2 += i * i;
+            }
+
+            const slope = (n * sumXY - sumX * sumY) / (n * sumX2 - sumX * sumX);
+            const lastDate = new Date(historicalSales[historicalSales.length - 1].month);
+
+            for (let i = 1; i <= months; i++) {
+                const date = new Date(lastDate.getFullYear(), lastDate.getMonth() + i, 1);
+                const monthStr = `${date.getFullYear()}-${String(date.getMonth() + 1).padStart(2, '0')}`;
+
+                const trendValue = slope * (n + i);
+                const seasonal = 1 + Math.sin((n + i) / 12 * Math.PI * 2) * 0.15;
+                const predicted = Math.max(0, Math.floor((avgSales + trendValue) * seasonal));
+
+                const stdDev = Math.sqrt(recentSales.reduce((sum, val) => sum + Math.pow(val - avgSales, 2), 0) / n);
+
+                predictions.push({
+                    month: monthStr,
+                    sales: predicted,
+                    upper: Math.floor(predicted + 1.96 * stdDev * Math.sqrt(i)),
+                    lower: Math.max(0, Math.floor(predicted - 1.96 * stdDev * Math.sqrt(i)))
+                });
+            }
+
+            return predictions;
+        }
+
+        // 生成用户画像数据
+        function generateDemographics(modelName, price) {
+            const priceSegment = price < 200000 ? 'low' : price < 400000 ? 'mid' : 'high';
+
+            const demographics = {
+                incomeLevel: priceSegment === 'low' ?
+                    [
+                        { name: '10-20万', value: 35 },
+                        { name: '20-30万', value: 40 },
+                        { name: '30-50万', value: 20 },
+                        { name: '50万以上', value: 5 }
+                    ] : priceSegment === 'mid' ?
+                    [
+                        { name: '10-20万', value: 8 },
+                        { name: '20-30万', value: 28 },
+                        { name: '30-50万', value: 42 },
+                        { name: '50万以上', value: 22 }
+                    ] :
+                    [
+                        { name: '10-20万', value: 2 },
+                        { name: '20-30万', value: 8 },
+                        { name: '30-50万', value: 25 },
+                        { name: '50万以上', value: 65 }
+                    ],
+                age: priceSegment === 'low' ?
+                    [
+                        { name: '18-25岁', value: 15 },
+                        { name: '26-30岁', value: 32 },
+                        { name: '31-40岁', value: 38 },
+                        { name: '41-50岁', value: 12 },
+                        { name: '50岁以上', value: 3 }
+                    ] : priceSegment === 'mid' ?
+                    [
+                        { name: '18-25岁', value: 5 },
+                        { name: '26-30岁', value: 22 },
+                        { name: '31-40岁', value: 48 },
+                        { name: '41-50岁', value: 20 },
+                        { name: '50岁以上', value: 5 }
+                    ] :
+                    [
+                        { name: '18-25岁', value: 2 },
+                        { name: '26-30岁', value: 12 },
+                        { name: '31-40岁', value: 35 },
+                        { name: '41-50岁', value: 38 },
+                        { name: '50岁以上', value: 13 }
+                    ],
+                purchaseMethod: priceSegment === 'low' ?
+                    [
+                        { name: '自己购买', value: 82 },
+                        { name: '家人赠送', value: 12 },
+                        { name: '公司配车', value: 6 }
+                    ] : priceSegment === 'mid' ?
+                    [
+                        { name: '自己购买', value: 75 },
+                        { name: '家人赠送', value: 15 },
+                        { name: '公司配车', value: 10 }
+                    ] :
+                    [
+                        { name: '自己购买', value: 65 },
+                        { name: '家人赠送', value: 18 },
+                        { name: '公司配车', value: 17 }
+                    ],
+                usage: priceSegment === 'low' ?
+                    [
+                        { name: '日常通勤', value: 62 },
+                        { name: '家庭用车', value: 25 },
+                        { name: '商务接待', value: 8 },
+                        { name: '网约车', value: 5 }
+                    ] : priceSegment === 'mid' ?
+                    [
+                        { name: '日常通勤', value: 42 },
+                        { name: '家庭用车', value: 38 },
+                        { name: '商务接待', value: 18 },
+                        { name: '网约车', value: 2 }
+                    ] :
+                    [
+                        { name: '日常通勤', value: 25 },
+                        { name: '家庭用车', value: 35 },
+                        { name: '商务接待', value: 38 },
+                        { name: '网约车', value: 2 }
+                    ]
+            };
+
+            return demographics;
+        }
+
+        // 渲染首页品牌展示
+        function renderBrandsShowcase() {
+            const html = Object.keys(brands).map(key => {
+                const brand = brands[key];
+                return `
+                    <div class="brand-showcase-card" onclick="showPage('analysis'); setTimeout(() => switchBrand('${key}'), 100)">
+                        <div class="brand-showcase-icon">${brand.logo}</div>
+                        <div class="brand-showcase-name">${brand.name}</div>
+                        <div class="brand-showcase-models">${brand.models.length}</div>
+                        <div class="brand-showcase-label">款在售车型</div>
+                    </div>
+                `;
+            }).join('');
+
+            document.getElementById('brandsShowcase').innerHTML = html;
+        }
+
+        // 渲染品牌标签
+        function renderBrandTabs() {
+            const html = Object.keys(brands).map(key => {
+                const brand = brands[key];
+                return `
+                    <div class="brand-tab ${key === currentBrand ? 'active' : ''}"
+                         onclick="switchBrand('${key}')">
+                        <span>${brand.logo}</span>
+                        <span>${brand.name}</span>
+                    </div>
+                `;
+            }).join('');
+
+            document.getElementById('brandTabs').innerHTML = html;
+        }
+
+        // 渲染车型卡片
+        function renderModels() {
+            const brand = brands[currentBrand];
+            const html = brand.models.map((model, index) => {
+                const sales = generateMonthlySales(model.baseMonthSales, 12);
+                const currentMonthSales = sales[sales.length - 1].sales;
+                const lastMonthSales = sales[sales.length - 2].sales;
+                const growth = ((currentMonthSales - lastMonthSales) / lastMonthSales * 100).toFixed(1);
+
+                const modelKey = `${currentBrand}_${index}`;
+                const isActive = currentModel === modelKey;
+
+                return `
+                    <div class="model-card ${isActive ? 'active' : ''}"
+                         onclick="selectModel('${modelKey}')"
+                         data-model="${modelKey}">
+                        <div class="model-header">
+                            <div>
+                                <div class="model-name">${brand.logo} ${model.name}</div>
+                            </div>
+                            <div class="model-type">${model.type}</div>
+                        </div>
+                        <div class="model-price">¥${(model.price / 10000).toFixed(2)}万</div>
+                        <div class="model-stats">
+                            <div class="stat-item">
+                                <span class="stat-item-label">当月销量</span>
+                                <span class="stat-item-value">${currentMonthSales.toLocaleString()}辆</span>
+                            </div>
+                            <div class="stat-item">
+                                <span class="stat-item-label">环比增长</span>
+                                <span class="stat-item-value" style="color: ${growth >= 0 ? '#2ecc71' : '#e74c3c'}">
+                                    ${growth >= 0 ? '+' : ''}${growth}%
+                                </span>
+                            </div>
+                        </div>
+                    </div>
+                `;
+            }).join('');
+
+            document.getElementById('modelsGrid').innerHTML = html;
+
+            if (!currentModel || !currentModel.startsWith(currentBrand)) {
+                selectModel(`${currentBrand}_0`);
+            }
+        }
+
+        // 切换品牌
+        function switchBrand(brandKey) {
+            currentBrand = brandKey;
+            currentModel = null;
+            renderBrandTabs();
+            renderModels();
+        }
+
+        // 选择车型
+        function selectModel(modelKey) {
+            currentModel = modelKey;
+
+            document.querySelectorAll('.model-card').forEach(card => {
+                card.classList.remove('active');
+            });
+            document.querySelector(`[data-model="${modelKey}"]`)?.classList.add('active');
+
+            updateCharts();
+        }
+
+        // 更新销量图表
+        function updateSalesChart() {
+            const [brandKey, modelIndex] = currentModel.split('_');
+            const brand = brands[brandKey];
+            const model = brand.models[parseInt(modelIndex)];
+
+            const historicalSales = generateMonthlySales(model.baseMonthSales, 12);
+
+            const option = {
+                backgroundColor: 'transparent',
+                title: {
+                    text: `${brand.name} ${model.name} - 月度销量`,
+                    textStyle: {
+                        color: brand.color[0],
+                        fontSize: 22,
+                        fontWeight: 'bold'
+                    }
+                },
+                tooltip: {
+                    trigger: 'axis',
+                    backgroundColor: 'rgba(0,0,0,0.85)',
+                    borderColor: brand.color[0],
+                    borderWidth: 2,
+                    textStyle: {
+                        color: '#fff'
+                    },
+                    formatter: function(params) {
+                        return `
+                            <div style="padding: 10px;">
+                                <div style="font-weight: bold; margin-bottom: 10px;">${params[0].name}</div>
+                                <div>销量: ${params[0].value.toLocaleString()}辆</div>
+                            </div>
+                        `;
+                    }
+                },
+                grid: {
+                    left: '3%',
+                    right: '4%',
+                    bottom: '10%',
+                    top: '15%',
+                    containLabel: true
+                },
+                xAxis: {
+                    type: 'category',
+                    data: historicalSales.map(d => d.month),
+                    axisLine: {
+                        lineStyle: { color: 'rgba(255,255,255,0.3)' }
+                    },
+                    axisLabel: {
+                        color: '#8892b0',
+                        rotate: 45
+                    }
+                },
+                yAxis: {
+                    type: 'value',
+                    name: '销量(辆)',
+                    nameTextStyle: {
+                        color: '#8892b0'
+                    },
+                    axisLine: {
+                        lineStyle: { color: 'rgba(255,255,255,0.3)' }
+                    },
+                    axisLabel: {
+                        color: '#8892b0',
+                        formatter: '{value}'
+                    },
+                    splitLine: {
+                        lineStyle: {
+                            color: 'rgba(255,255,255,0.1)'
+                        }
+                    }
+                },
+                series: [{
+                    name: '月度销量',
+                    type: 'bar',
+                    data: historicalSales.map(d => d.sales),
+                    itemStyle: {
+                        color: {
+                            type: 'linear',
+                            x: 0,
+                            y: 0,
+                            x2: 0,
+                            y2: 1,
+                            colorStops: [{
+                                offset: 0,
+                                color: brand.color[0]
+                            }, {
+                                offset: 1,
+                                color: brand.color[1]
+                            }]
+                        },
+                        borderRadius: [10, 10, 0, 0]
+                    },
+                    barWidth: '60%'
+                }]
+            };
+
+            if (!salesChartInstance) {
+                salesChartInstance = echarts.init(document.getElementById('salesChart'));
+            }
+            salesChartInstance.setOption(option, true);
+        }
+
+        // 更新预测图表
+        function updatePredictionChart() {
+            const [brandKey, modelIndex] = currentModel.split('_');
+            const brand = brands[brandKey];
+            const model = brand.models[parseInt(modelIndex)];
+
+            const historicalSales = generateMonthlySales(model.baseMonthSales, 12);
+            const predictions = generateSalesPrediction(historicalSales, 6);
+
+            const recentHistory = historicalSales.slice(-6);
+            const allMonths = [...recentHistory.map(d => d.month), ...predictions.map(d => d.month)];
+
+            const option = {
+                backgroundColor: 'transparent',
+                title: {
+                    text: `${brand.name} ${model.name} - 未来半年销量预测`,
+                    textStyle: {
+                        color: brand.color[0],
+                        fontSize: 22,
+                        fontWeight: 'bold'
+                    }
+                },
+                tooltip: {
+                    trigger: 'axis',
+                    backgroundColor: 'rgba(0,0,0,0.85)',
+                    borderColor: brand.color[0],
+                    borderWidth: 2,
+                    textStyle: {
+                        color: '#fff'
+                    }
+                },
+                legend: {
+                    data: ['历史销量', '预测销量', '置信区间'],
+                    top: 40,
+                    textStyle: {
+                        color: '#8892b0'
+                    }
+                },
+                grid: {
+                    left: '3%',
+                    right: '4%',
+                    bottom: '10%',
+                    top: '18%',
+                    containLabel: true
+                },
+                xAxis: {
+                    type: 'category',
+                    data: allMonths,
+                    axisLine: {
+                        lineStyle: { color: 'rgba(255,255,255,0.3)' }
+                    },
+                    axisLabel: {
+                        color: '#8892b0',
+                        rotate: 45
+                    }
+                },
+                yAxis: {
+                    type: 'value',
+                    name: '销量(辆)',
+                    nameTextStyle: {
+                        color: '#8892b0'
+                    },
+                    axisLine: {
+                        lineStyle: { color: 'rgba(255,255,255,0.3)' }
+                    },
+                    axisLabel: {
+                        color: '#8892b0'
+                    },
+                    splitLine: {
+                        lineStyle: {
+                            color: 'rgba(255,255,255,0.1)'
+                        }
+                    }
+                },
+                series: [
+                    {
+                        name: '历史销量',
+                        type: 'line',
+                        data: [...recentHistory.map(d => d.sales), ...new Array(predictions.length).fill(null)],
+                        smooth: true,
+                        symbol: 'circle',
+                        symbolSize: 8,
+                        itemStyle: {
+                            color: brand.color[0]
+                        },
+                        lineStyle: {
+                            width: 3
+                        }
+                    },
+                    {
+                        name: '预测销量',
+                        type: 'line',
+                        data: [...new Array(recentHistory.length - 1).fill(null),
+                               recentHistory[recentHistory.length - 1].sales,
+                               ...predictions.map(d => d.sales)],
+                        smooth: true,
+                        symbol: 'circle',
+                        symbolSize: 8,
+                        itemStyle: {
+                            color: '#2ecc71'
+                        },
+                        lineStyle: {
+                            type: 'dashed',
+                            width: 3
+                        }
+                    },
+                    {
+                        name: '置信上界',
+                        type: 'line',
+                        data: [...new Array(recentHistory.length).fill(null),
+                               ...predictions.map(d => d.upper)],
+                        smooth: true,
+                        symbol: 'none',
+                        lineStyle: {
+                            opacity: 0
+                        },
+                        areaStyle: {
+                            color: 'rgba(46,204,113,0.15)'
+                        },
+                        stack: 'confidence'
+                    },
+                    {
+                        name: '置信下界',
+                        type: 'line',
+                        data: [...new Array(recentHistory.length).fill(null),
+                               ...predictions.map(d => d.lower)],
+                        smooth: true,
+                        symbol: 'none',
+                        lineStyle: {
+                            opacity: 0
+                        }
+                    }
+                ]
+            };
+
+            if (!predictionChartInstance) {
+                predictionChartInstance = echarts.init(document.getElementById('predictionChart'));
+            }
+            predictionChartInstance.setOption(option, true);
+        }
+
+        // 更新人群画像图表
+        function updateDemographicsCharts() {
+            const [brandKey, modelIndex] = currentModel.split('_');
+            const brand = brands[brandKey];
+            const model = brand.models[parseInt(modelIndex)];
+
+            const demographics = generateDemographics(model.name, model.price);
+
+            const incomeLevelOption = {
+                backgroundColor: 'transparent',
+                tooltip: {
+                    trigger: 'item',
+                    formatter: '{b}: {c}%'
+                },
+                series: [{
+                    type: 'pie',
+                    radius: ['40%', '70%'],
+                    avoidLabelOverlap: false,
+                    itemStyle: {
+                        borderRadius: 10,
+                        borderColor: '#0f2027',
+                        borderWidth: 2
+                    },
+                    label: {
+                        show: true,
+                        color: '#fff',
+                        formatter: '{b}\n{c}%'
+                    },
+                    data: demographics.incomeLevel,
+                    color: ['#3498db', '#2ecc71', '#f39c12', '#e74c3c']
+                }]
+            };
+
+            const ageOption = {
+                backgroundColor: 'transparent',
+                tooltip: {
+                    trigger: 'item',
+                    formatter: '{b}: {c}%'
+                },
+                series: [{
+                    type: 'pie',
+                    radius: ['40%', '70%'],
+                    itemStyle: {
+                        borderRadius: 10,
+                        borderColor: '#0f2027',
+                        borderWidth: 2
+                    },
+                    label: {
+                        show: true,
+                        color: '#fff',
+                        formatter: '{b}\n{c}%'
+                    },
+                    data: demographics.age,
+                    color: ['#9b59b6', '#3498db', '#2ecc71', '#f39c12', '#e74c3c']
+                }]
+            };
+
+            const purchaseMethodOption = {
+                backgroundColor: 'transparent',
+                tooltip: {
+                    trigger: 'item',
+                    formatter: '{b}: {c}%'
+                },
+                series: [{
+                    type: 'pie',
+                    radius: ['40%', '70%'],
+                    itemStyle: {
+                        borderRadius: 10,
+                        borderColor: '#0f2027',
+                        borderWidth: 2
+                    },
+                    label: {
+                        show: true,
+                        color: '#fff',
+                        formatter: '{b}\n{c}%'
+                    },
+                    data: demographics.purchaseMethod,
+                    color: ['#2ecc71', '#3498db', '#9b59b6']
+                }]
+            };
+
+            const usageOption = {
+                backgroundColor: 'transparent',
+                tooltip: {
+                    trigger: 'item',
+                    formatter: '{b}: {c}%'
+                },
+                series: [{
+                    type: 'pie',
+                    radius: ['40%', '70%'],
+                    itemStyle: {
+                        borderRadius: 10,
+                        borderColor: '#0f2027',
+                        borderWidth: 2
+                    },
+                    label: {
+                        show: true,
+                        color: '#fff',
+                        formatter: '{b}\n{c}%'
+                    },
+                    data: demographics.usage,
+                    color: ['#3498db', '#2ecc71', '#f39c12', '#e74c3c']
+                }]
+            };
+
+            if (!incomeLevelChartInstance) {
+                incomeLevelChartInstance = echarts.init(document.getElementById('incomeLevelChart'));
+            }
+            incomeLevelChartInstance.setOption(incomeLevelOption, true);
+
+            if (!ageChartInstance) {
+                ageChartInstance = echarts.init(document.getElementById('ageChart'));
+            }
+            ageChartInstance.setOption(ageOption, true);
+
+            if (!purchaseMethodChartInstance) {
+                purchaseMethodChartInstance = echarts.init(document.getElementById('purchaseMethodChart'));
+            }
+            purchaseMethodChartInstance.setOption(purchaseMethodOption, true);
+
+            if (!usageChartInstance) {
+                usageChartInstance = echarts.init(document.getElementById('usageChart'));
+            }
+            usageChartInstance.setOption(usageOption, true);
+        }
+
+        // 更新所有图表
+        function updateCharts() {
+            if (!currentModel) return;
+
+            updateSalesChart();
+            updatePredictionChart();
+            updateDemographicsCharts();
+        }
+
+        // 刷新数据
+        function refreshData() {
+            const overlay = document.getElementById('loadingOverlay');
+            overlay.style.display = 'flex';
+
+            setTimeout(() => {
+                if (currentPage === 'analysis') {
+                    renderModels();
+                    updateCharts();
+                }
+                overlay.style.display = 'none';
+            }, 1500);
+        }
+
+        // 导出报告
+        function exportReport() {
+            if (!currentModel) {
+                alert('请先选择一个车型');
+                return;
+            }
+
+            const [brandKey, modelIndex] = currentModel.split('_');
+            const brand = brands[brandKey];
+            const model = brand.models[parseInt(modelIndex)];
+
+            const historicalSales = generateMonthlySales(model.baseMonthSales, 12);
+            const predictions = generateSalesPrediction(historicalSales, 6);
+            const demographics = generateDemographics(model.name, model.price);
+
+            let csvContent = `${brand.name} ${model.name} 销量与用户画像报告\n\n`;
+            csvContent += `车型价格：¥${model.price.toLocaleString()}\n`;
+            csvContent += `车型类别：${model.type}\n\n`;
+
+            csvContent += `历史销量数据：\n`;
+            csvContent += `月份,销量(辆)\n`;
+            historicalSales.forEach(d => {
+                csvContent += `${d.month},${d.sales}\n`;
+            });
+
+            csvContent += `\n未来半年预测：\n`;
+            csvContent += `月份,预测销量(辆),上限(辆),下限(辆)\n`;
+            predictions.forEach(d => {
+                csvContent += `${d.month},${d.sales},${d.upper},${d.lower}\n`;
+            });
+
+            csvContent += `\n用户画像数据：\n`;
+            csvContent += `\n消费水平分布：\n`;
+            demographics.incomeLevel.forEach(d => {
+                csvContent += `${d.name},${d.value}%\n`;
+            });
+
+            csvContent += `\n年龄分布：\n`;
+            demographics.age.forEach(d => {
+                csvContent += `${d.name},${d.value}%\n`;
+            });
+
+            csvContent += `\n购买方式：\n`;
+            demographics.purchaseMethod.forEach(d => {
+                csvContent += `${d.name},${d.value}%\n`;
+            });
+
+            csvContent += `\n购车用途：\n`;
+            demographics.usage.forEach(d => {
+                csvContent += `${d.name},${d.value}%\n`;
+            });
+
+            const blob = new Blob(['\ufeff' + csvContent], { type: 'text/csv;charset=utf-8;' });
+            const link = document.createElement('a');
+            const url = URL.createObjectURL(blob);
+            link.setAttribute('href', url);
+            link.setAttribute('download', `${brand.name}_${model.name}_报告_${new Date().toISOString().split('T')[0]}.csv`);
+            link.style.visibility = 'hidden';
+            document.body.appendChild(link);
+            link.click();
+            document.body.removeChild(link);
+        }
+
+        // 车型对比
+        function compareModels() {
+            alert('车型对比功能开发中...\n\n即将支持：\n1. 多车型销量对比\n2. 价格与销量关系分析\n3. 用户画像对比\n4. 品牌竞争力分析');
+        }
+
+        // 初始化
+        window.onload = function() {
+            renderBrandsShowcase();
+        };
+
+        // 响应式调整
+        window.addEventListener('resize', function() {
+            if (salesChartInstance) salesChartInstance.resize();
+            if (predictionChartInstance) predictionChartInstance.resize();
+            if (incomeLevelChartInstance) incomeLevelChartInstance.resize();
+            if (ageChartInstance) ageChartInstance.resize();
+            if (purchaseMethodChartInstance) purchaseMethodChartInstance.resize();
+            if (usageChartInstance) usageChartInstance.resize();
+        });
+    </script>
+</body>
+</html>
